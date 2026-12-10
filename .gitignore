@@ -1,0 +1,22 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Env
+.env
+.env.local
+
+# Node (si ajouté plus tard)
+node_modules/
+dist/
+.vercel/
+.netlify/
+
+# Maquette source (bundle artifact)
+Peace of Mind Suites.html
