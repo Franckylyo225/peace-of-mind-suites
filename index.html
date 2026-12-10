@@ -57,19 +57,82 @@ button { cursor: pointer; }
   display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
 
-/* ── HERO ── */
+/* ── HERO SLIDER ── */
 .hero {
   position: relative; border-radius: 28px; overflow: hidden; min-height: 760px;
-  display: flex; flex-direction: column; justify-content: space-between;
-  padding: 36px 56px 48px; margin: 16px; background: var(--brown);
+  margin: 16px; background: var(--brown);
 }
+/* Slides layer */
+.hero__slides { position: absolute; inset: 0; }
+.hero__slide {
+  position: absolute; inset: 0; z-index: 0;
+  opacity: 0; pointer-events: none;
+  transition: opacity 1.2s cubic-bezier(.4,0,.2,1);
+}
+.hero__slide.active { opacity: 1; z-index: 1; pointer-events: auto; }
+
+/* Zoom-out background animation */
 .hero__bg {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; object-position: center 40%;
+  transform: scale(1.25);
+  transition: none;
 }
+.hero__slide.active .hero__bg {
+  animation: heroZoomOut 7s cubic-bezier(.25,.1,.25,1) forwards;
+}
+@keyframes heroZoomOut {
+  0%   { transform: scale(1.25); opacity: .6; }
+  15%  { opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Cross-fade for content */
+.hero__slide .hero__content-wrap {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  justify-content: space-between; padding: 36px 56px 48px;
+  opacity: 0; transform: translateY(20px);
+}
+.hero__slide.active .hero__content-wrap {
+  animation: heroContentIn .9s .4s cubic-bezier(.16,1,.3,1) forwards;
+}
+@keyframes heroContentIn {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Overlay */
 .hero__overlay {
   position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(20,16,12,.45) 0%, rgba(20,16,12,.15) 30%, rgba(20,16,12,.55) 62%, rgba(20,16,12,.85) 100%);
+}
+
+/* Nav stays on top of everything */
+.hero__nav-wrap {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+  padding: 36px 56px 0;
+}
+
+/* Dots */
+.hero__dots {
+  position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
+  z-index: 10; display: flex; gap: 10px;
+}
+.hero__dot {
+  width: 12px; height: 12px; border-radius: 99px; border: 2px solid rgba(255,255,255,.5);
+  background: transparent; cursor: pointer; padding: 0; transition: all .4s;
+}
+.hero__dot.active { background: var(--white); border-color: var(--white); width: 36px; }
+
+/* Progress bar on active dot */
+.hero__dot.active { position: relative; overflow: hidden; }
+.hero__dot.active::after {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  background: rgba(255,255,255,.4); border-radius: 99px;
+  animation: dotProgress 7s linear forwards;
+}
+@keyframes dotProgress {
+  from { width: 0; }
+  to   { width: 100%; }
 }
 .hero nav {
   position: relative; display: flex; align-items: center; justify-content: space-between;
@@ -201,7 +264,9 @@ button { cursor: pointer; }
    RESPONSIVE
    ═══════════════════════ */
 @media (max-width: 1024px) {
-  .hero { padding: 28px 36px 40px; min-height: 680px; margin: 10px; }
+  .hero { min-height: 680px; margin: 10px; }
+  .hero .hero__content-wrap { min-height: 680px !important; padding: 28px 36px 40px !important; }
+  .hero__nav-wrap { padding: 28px 36px 0 !important; }
   .hero__subtitle { font-size: 24px; }
   .hero__search { border-radius: 20px; padding: 14px; flex-direction: column; }
   .hero__search label + label { border-left: 0; padding-left: 0; border-top: 1px solid #E4DED6; padding-top: 10px; }
@@ -228,7 +293,9 @@ button { cursor: pointer; }
 }
 
 @media (max-width: 640px) {
-  .hero { padding: 20px; min-height: 760px; margin: 8px; border-radius: 24px; }
+  .hero { min-height: 760px; margin: 8px; border-radius: 24px; }
+  .hero .hero__content-wrap { min-height: 760px !important; padding: 20px !important; }
+  .hero__nav-wrap { padding: 20px 20px 0 !important; }
   .hero__overlay {
     background: linear-gradient(180deg, rgba(20,16,12,.5) 0%, rgba(20,16,12,.1) 26%, rgba(20,16,12,.55) 52%, rgba(20,16,12,.9) 100%);
   }
@@ -371,12 +438,7 @@ button { cursor: pointer; }
 }
 @keyframes heroSearchIn { to { opacity: 1; transform: translateY(0); } }
 
-/* Smooth parallax-like image zoom on hero */
-.hero__bg {
-  transform: scale(1.08);
-  animation: heroZoom 12s ease-out forwards;
-}
-@keyframes heroZoom { to { transform: scale(1); } }
+/* Old heroZoom replaced by heroZoomOut in slider section */
 
 /* Numbers counter pulse */
 .numbers__val {
@@ -464,49 +526,71 @@ button { cursor: pointer; }
 
 <!-- ═══ HERO ═══ -->
 <section class="hero">
-  <img class="hero__bg" src="images/hero-building.jpg" alt="Peace of Mind Suites building on Entebbe Road, Bwebajja">
-  <div class="hero__overlay" aria-hidden="true"></div>
-
-  <nav>
-    <a href="#" aria-label="Peace of Mind Suites — home"><img class="hero__logo" src="images/logo.png" alt="Peace of Mind Suites"></a>
-    <div class="hero__links desktop-only">
-      <a href="#suites">Suites</a>
-      <a href="#experience">Experience</a>
-      <a href="#location">Location</a>
-      <a href="#reviews">Reviews</a>
+  <!-- Slide backgrounds -->
+  <div class="hero__slides">
+    <div class="hero__slide active" data-slide="0">
+      <img class="hero__bg" src="images/hero-building.jpg" alt="Peace of Mind Suites building on Entebbe Road, Bwebajja">
+      <div class="hero__overlay" aria-hidden="true"></div>
     </div>
-    <a href="#contact" class="hero__phone desktop-only">+256 761 315 987</a>
-    <button class="hero__burger" onclick="document.getElementById('navOverlay').classList.add('open')" aria-label="Open menu">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><path d="M4 8h16M4 16h16"></path></svg>
-    </button>
-  </nav>
-
-  <div class="hero__content">
-    <h1 class="hero__title">peace<br class="mob"><span class="of"> of </span>mind</h1>
-    <div class="hero__subtitle-row">
-      <p class="hero__subtitle">Luxury serviced apartments in the heart of Bwebajja, Uganda</p>
-      <p class="hero__desc">Fully furnished suites on Entebbe Road — balconies, equipped kitchens, room service and a standby chef. Between the airport and Kampala.</p>
+    <div class="hero__slide" data-slide="1">
+      <img class="hero__bg" src="images/hero-terrace.png" alt="Rooftop terrace with panoramic view of the hills">
+      <div class="hero__overlay" aria-hidden="true"></div>
     </div>
+  </div>
 
-    <!-- Search bar — desktop -->
-    <form class="hero__search desktop-only" onsubmit="return false">
-      <label>Check-in<span>Select date ⌄</span></label>
-      <label>Check-out<span>Select date ⌄</span></label>
-      <label>Guests<span>2 adults ⌄</span></label>
-      <label>Suite<span>Double bedroom ⌄</span></label>
-      <button type="button">Check availability</button>
-    </form>
+  <!-- Nav — above all slides -->
+  <div class="hero__nav-wrap">
+    <nav>
+      <a href="#" aria-label="Peace of Mind Suites — home"><img class="hero__logo" src="images/logo.png" alt="Peace of Mind Suites"></a>
+      <div class="hero__links desktop-only">
+        <a href="#suites">Suites</a>
+        <a href="#experience">Experience</a>
+        <a href="#location">Location</a>
+        <a href="#reviews">Reviews</a>
+      </div>
+      <a href="#contact" class="hero__phone desktop-only">+256 761 315 987</a>
+      <button class="hero__burger" onclick="document.getElementById('navOverlay').classList.add('open')" aria-label="Open menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><path d="M4 8h16M4 16h16"></path></svg>
+      </button>
+    </nav>
+  </div>
 
-    <!-- Search bar — mobile -->
-    <form class="hero__search mobile-only" onsubmit="return false">
-      <div class="hero__search-fields">
+  <!-- Content overlay — shared across slides -->
+  <div class="hero__content-wrap" style="position:relative;z-index:5;display:flex;flex-direction:column;justify-content:space-between;min-height:760px;padding:36px 56px 48px;">
+    <div style="flex:1"></div>
+    <div class="hero__content">
+      <h1 class="hero__title">peace<br class="mob"><span class="of"> of </span>mind</h1>
+      <div class="hero__subtitle-row">
+        <p class="hero__subtitle">Luxury serviced apartments in the heart of Bwebajja, Uganda</p>
+        <p class="hero__desc">Fully furnished suites on Entebbe Road — balconies, equipped kitchens, room service and a standby chef. Between the airport and Kampala.</p>
+      </div>
+
+      <!-- Search bar — desktop -->
+      <form class="hero__search desktop-only" onsubmit="return false">
         <label>Check-in<span>Select date ⌄</span></label>
         <label>Check-out<span>Select date ⌄</span></label>
         <label>Guests<span>2 adults ⌄</span></label>
-        <label>Suite<span>Double ⌄</span></label>
-      </div>
-      <button type="button">Check availability</button>
-    </form>
+        <label>Suite<span>Double bedroom ⌄</span></label>
+        <button type="button">Check availability</button>
+      </form>
+
+      <!-- Search bar — mobile -->
+      <form class="hero__search mobile-only" onsubmit="return false">
+        <div class="hero__search-fields">
+          <label>Check-in<span>Select date ⌄</span></label>
+          <label>Check-out<span>Select date ⌄</span></label>
+          <label>Guests<span>2 adults ⌄</span></label>
+          <label>Suite<span>Double ⌄</span></label>
+        </div>
+        <button type="button">Check availability</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dots -->
+  <div class="hero__dots">
+    <button class="hero__dot active" data-goto="0" aria-label="Slide 1"></button>
+    <button class="hero__dot" data-goto="1" aria-label="Slide 2"></button>
   </div>
 </section>
 
@@ -686,18 +770,44 @@ button { cursor: pointer; }
     observer.observe(el);
   });
 
-  /* ── Smooth parallax on hero — subtle depth ── */
-  var heroBg = document.querySelector('.hero__bg');
-  if (heroBg && window.innerWidth > 640) {
-    var hero = document.querySelector('.hero');
-    window.addEventListener('scroll', function () {
-      var rect = hero.getBoundingClientRect();
-      if (rect.bottom > 0) {
-        var scrolled = -rect.top * 0.15;
-        heroBg.style.transform = 'scale(1.04) translateY(' + scrolled + 'px)';
-      }
-    }, { passive: true });
-  }
+  /* ── Hero slider with cinematic zoom-out ── */
+  (function () {
+    var slides = document.querySelectorAll('.hero__slide');
+    var dots = document.querySelectorAll('.hero__dot');
+    if (slides.length < 2) return;
+
+    var current = 0;
+    var interval = 7000;
+    var timer;
+
+    function goTo(idx) {
+      slides[current].classList.remove('active');
+      dots[current].classList.remove('active');
+      /* force animation restart on the bg */
+      var bg = slides[idx].querySelector('.hero__bg');
+      bg.style.animation = 'none';
+      bg.offsetHeight; /* reflow */
+      bg.style.animation = '';
+
+      current = idx;
+      slides[current].classList.add('active');
+      dots[current].classList.add('active');
+    }
+
+    function next() { goTo((current + 1) % slides.length); }
+
+    function startTimer() { timer = setInterval(next, interval); }
+    function resetTimer() { clearInterval(timer); startTimer(); }
+
+    dots.forEach(function (d) {
+      d.addEventListener('click', function () {
+        var idx = parseInt(this.getAttribute('data-goto'));
+        if (idx !== current) { goTo(idx); resetTimer(); }
+      });
+    });
+
+    startTimer();
+  })();
 
   /* ── Spaces carousel — update track fill on scroll ── */
   var spacesRow = document.querySelector('.spaces__row');
